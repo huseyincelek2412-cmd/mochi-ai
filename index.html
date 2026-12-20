@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mochi AI</title>
+<style>
+body{background:#10101a;color:white;font-family:Arial;text-align:center;padding:30px}
+h1{font-size:48px}h1 span{color:#ad8aff}
+textarea{width:90%;height:140px;background:#20202e;color:white;padding:15px;border-radius:12px;font-size:16px}
+button{background:#ad8aff;border:0;padding:15px 25px;border-radius:10px;font-weight:bold;margin-top:15px}
+</style>
+</head>
+<body>
+<h1>mochi<span>AI</span></h1>
+<h2>Hayal et. Yaz. Üret.</h2>
+<p>Hayalindeki videoyu tarif et.</p>
+<textarea id="idea" placeholder="Video fikrini buraya yaz..."></textarea>
+<br>
+<button onclick="makeVideo()">Fikrimi hazırla ✨</button>
+<p id="result"></p>
+<script>
+function makeVideo(){
+let idea=document.getElementById('idea').value;
+document.getElementById('result').innerText=idea ? "Mochi AI fikrini aldı: "+idea : "Önce bir fikir yaz!";
+}
+</script>
+</body>
+</html>
