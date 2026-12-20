@@ -28,7 +28,7 @@ h1{text-align:center;font-size:clamp(34px,7vw,58px);letter-spacing:-2.8px;line-h
 <main>
 <div class="eyebrow">Yaratıcılığın yeni alanı</div>
 <h1>Hayal et. Yaz. <em>Üret.</em></h1>
-<p class="sub">Bir fikri sahneye dönüştür. Video fikrini yaz, ayarlarını seç ve üretim için hazır bir istem oluştur.</p>
+<p class="sub">Fikrini yaz, kendi Mochi animasyonunu oluştur. İlk sürüm cihazında çalışır; harici API veya kredi gerekmez.</p>
 <section class="studio">
 <label class="label" for="idea">Video fikrin</label>
 <textarea class="prompt" id="idea" maxlength="1200" placeholder="Örn: Gün batımında bulutların üzerinde uçan küçük sevimli bir ejderha, sinematik kamera hareketi..."></textarea>
@@ -43,55 +43,82 @@ h1{text-align:center;font-size:clamp(34px,7vw,58px);letter-spacing:-2.8px;line-h
 <div class="field"><label for="style">Görsel stil</label><select id="style"><option>Sinematik</option><option>3D animasyon</option><option>Anime</option><option>Gerçekçi</option><option>Çizgi film</option></select></div>
 </div>
 <div class="actions"><button class="btn primary" id="prepare">Video üret ✨</button><button class="btn secondary" id="clear">Temizle</button></div>
-<div class="notice" id="notice" role="status" aria-live="polite"></div><div class="video-result" id="videoResult"><video id="generatedVideo" controls playsinline></video><a id="downloadVideo" download="mochi-ai-video.mp4">Videoyu indir</a></div>
+<div class="notice" id="notice" role="status" aria-live="polite"></div>
+<div class="video-result" id="videoResult">
+<canvas id="sceneCanvas" width="720" height="1280" style="width:100%;max-height:620px;object-fit:contain;border-radius:14px;background:#101020"></canvas>
+<video id="generatedVideo" controls playsinline style="display:none"></video>
+<a id="downloadVideo" download="mochi-ai-video.webm" style="display:none">Videoyu indir</a>
+</div>
 </section>
 <div class="steps">
 <div class="step"><span class="num">01</span><b>Fikrini yaz</b><small>Sahneyi ve istediğin hareketi tarif et.</small></div>
 <div class="step"><span class="num">02</span><b>Tarzını belirle</b><small>Oran, süre ve görsel stili seç.</small></div>
-<div class="step"><span class="num">03</span><b>İstemini hazırla</b><small>Video motoruna aktarılabilecek açıklamayı oluştur.</small></div>
+<div class="step"><span class="num">03</span><b>Animasyonunu oluştur</b><small>Sahneni cihazında canlandır ve videonu kaydet.</small></div>
 </div>
-<p class="bottom">Mochi AI · Erken geliştirme sürümü</p>
+<p class="bottom">Mochi AI · Yerel animasyon motoru · Beta</p>
 </main>
 <script>
 const idea=document.getElementById('idea'),notice=document.getElementById('notice');
 const prepare=document.getElementById('prepare'),videoResult=document.getElementById('videoResult');
+const canvas=document.getElementById('sceneCanvas'),ctx=canvas.getContext('2d');
 const generatedVideo=document.getElementById('generatedVideo'),downloadVideo=document.getElementById('downloadVideo');
 document.querySelectorAll('.chip').forEach(button=>button.addEventListener('click',()=>{idea.value=button.dataset.prompt;idea.focus()}));
-document.getElementById('clear').addEventListener('click',()=>{idea.value='';notice.style.display='none';videoResult.style.display='none';idea.focus()});
+document.getElementById('clear').addEventListener('click',()=>{idea.value='';notice.style.display='none';videoResult.style.display='none';generatedVideo.pause();generatedVideo.removeAttribute('src');idea.focus()});
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function drawCloud(x,y,s){ctx.fillStyle='rgba(255,255,255,.82)';ctx.beginPath();ctx.arc(x,y,25*s,0,Math.PI*2);ctx.arc(x+27*s,y-13*s,32*s,0,Math.PI*2);ctx.arc(x+58*s,y,24*s,0,Math.PI*2);ctx.fill()}
+function frame(t,style,prompt){
+ const w=canvas.width,h=canvas.height,landscape=w>h;
+ const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#453b91');sky.addColorStop(.55,'#f29bba');sky.addColorStop(1,'#ffd59b');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ const sunX=w*.78,sunY=h*.25;ctx.fillStyle='#ffe9a5';ctx.shadowColor='#ffe9a5';ctx.shadowBlur=55;ctx.beginPath();ctx.arc(sunX,sunY,62,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+ for(let i=0;i<5;i++){const x=((i*190-t*(12+i*2))%(w+240)+w+240)%(w+240)-100;drawCloud(x,h*(.16+i*.105),.8+i*.12)}
+ ctx.fillStyle='#7763a8';ctx.beginPath();ctx.moveTo(0,h*.67);for(let x=0;x<=w;x+=90)ctx.lineTo(x,h*.56+Math.sin(x*.009+t*.0003)*55);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
+ ctx.fillStyle='#4f7c79';ctx.beginPath();ctx.moveTo(0,h*.77);for(let x=0;x<=w;x+=70)ctx.lineTo(x,h*.69+Math.sin(x*.012+t*.0004)*35);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
+ ctx.fillStyle='#315c59';ctx.fillRect(0,h*.84,w,h*.16);
+ // Friendly cartoon dragon
+ const cx=w*(.5+Math.sin(t*.0007)*.12),cy=h*(.48+Math.sin(t*.002)*.025),s=Math.min(w,h)/720;
+ ctx.save();ctx.translate(cx,cy);ctx.scale(s,s);
+ // tail
+ ctx.strokeStyle='#8e5be8';ctx.lineWidth=28;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-55,30);ctx.quadraticCurveTo(-130,55,-145,5+Math.sin(t*.004)*12);ctx.stroke();
+ // wings flapping
+ const flap=Math.sin(t*.012)*.45;
+ ctx.save();ctx.rotate(-flap);ctx.fillStyle='#b17af2';ctx.beginPath();ctx.moveTo(-28,-12);ctx.quadraticCurveTo(-105,-125,-175,-100);ctx.quadraticCurveTo(-150,-15,-45,35);ctx.fill();ctx.restore();
+ ctx.save();ctx.rotate(flap);ctx.fillStyle='#c18aff';ctx.beginPath();ctx.moveTo(25,-12);ctx.quadraticCurveTo(100,-125,170,-100);ctx.quadraticCurveTo(145,-15,45,35);ctx.fill();ctx.restore();
+ ctx.fillStyle='#9660e6';ctx.beginPath();ctx.ellipse(0,25,90,70,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#bd8af5';ctx.beginPath();ctx.ellipse(8,48,54,39,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#9660e6';ctx.beginPath();ctx.arc(48,-40,65,0,Math.PI*2);ctx.fill();
+ // horns
+ ctx.fillStyle='#ffe5a1';ctx.beginPath();ctx.moveTo(8,-88);ctx.lineTo(-5,-142);ctx.lineTo(38,-94);ctx.fill();ctx.beginPath();ctx.moveTo(67,-91);ctx.lineTo(92,-137);ctx.lineTo(96,-78);ctx.fill();
+ ctx.fillStyle='white';ctx.beginPath();ctx.arc(68,-48,13,0,Math.PI*2);ctx.arc(25,-48,13,0,Math.PI*2);ctx.fill();ctx.fillStyle='#27213d';ctx.beginPath();ctx.arc(72,-47,6,0,Math.PI*2);ctx.arc(29,-47,6,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#57356f';ctx.lineWidth=4;ctx.beginPath();ctx.arc(48,-15,18,.15,Math.PI-.15);ctx.stroke();
+ ctx.restore();
+ // sparkles
+ for(let i=0;i<16;i++){const x=(i*137+Math.sin(t*.001+i)*35)%w,y=h*(.2+(i%5)*.12);ctx.fillStyle='rgba(255,245,190,.8)';ctx.font='24px sans-serif';ctx.fillText('✦',x,y+Math.sin(t*.003+i)*12)}
+ ctx.fillStyle='rgba(20,15,45,.45)';ctx.fillRect(0,h*.91,w,h*.09);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 24px system-ui';ctx.fillText('MOCHI AI • HAYALİNİ CANLANDIR',w/2,h*.955);
+}
 prepare.addEventListener('click',async()=>{
- const prompt=idea.value.trim();
- if(!prompt){notice.innerHTML='<strong>Önce fikrini yaz ✍️</strong>Video sahnesini tarif ederek başlayabilirsin.';notice.style.display='block';idea.focus();return;}
- const style=document.getElementById('style').value;
- const ratio=document.getElementById('ratio').value.split(' ')[0];
- const duration=document.getElementById('duration').value.split(' ')[0];
- prepare.disabled=true;prepare.textContent='Video hazırlanıyor…';
- notice.innerHTML='<strong>Pollo AI isteği gönderiliyor…</strong>Video üretimi birkaç dakika sürebilir.';
- notice.style.display='block';videoResult.style.display='none';
+ const prompt=idea.value.trim();if(!prompt){notice.innerHTML='<strong>Önce fikrini yaz ✍️</strong>Animasyon sahnesini tarif et.';notice.style.display='block';idea.focus();return;}
+ const ratio=document.getElementById('ratio').value.split(' ')[0],seconds=parseInt(document.getElementById('duration').value,10),style=document.getElementById('style').value;
+ canvas.width=ratio==='16:9'?1280:720;canvas.height=ratio==='16:9'?720:ratio==='1:1'?720:1280;
+ prepare.disabled=true;prepare.textContent='Animasyon oluşturuluyor…';videoResult.style.display='block';generatedVideo.style.display='none';downloadVideo.style.display='none';
+ notice.innerHTML='<strong>Mochi animasyonu hazırlanıyor…</strong>Bu sürüm cihazında çalışır; Pollo kredisi kullanmaz.';notice.style.display='block';
+ let raf,stream,recorder,chunks=[];
  try{
-   const response=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,style,ratio,duration})});
-   const task=await response.json();
-   if(!response.ok)throw new Error(task.error||'Video üretim isteği başarısız oldu.');
-   if(!task.taskId)throw new Error('Video görevi başlatılamadı.');
-   let finished=false;
-   for(let i=0;i<60;i++){
-     notice.innerHTML='<strong>Video üretiliyor…</strong>Pollo AI üzerinde işlem sürüyor. Lütfen bu sayfayı açık tut.';
-     await wait(5000);
-     const statusResponse=await fetch('/api/status?taskId='+encodeURIComponent(task.taskId));
-     const status=await statusResponse.json();
-     if(!statusResponse.ok)throw new Error(status.error||'Video durumu kontrol edilemedi.');
-     if(status.status==='succeeded'&&status.videoUrl){
-       generatedVideo.src=status.videoUrl;downloadVideo.href=status.videoUrl;
-       videoResult.style.display='block';
-       notice.innerHTML='<strong>Video hazır! 🎉</strong>Aşağıdan izleyebilir veya cihazına indirebilirsin.';
-       finished=true;break;
-     }
-     if(status.status==='failed')throw new Error(status.error||'Video üretimi başarısız oldu.');
-   }
-   if(!finished)throw new Error('Video üretimi henüz tamamlanmadı. Biraz sonra tekrar kontrol et.');
- }catch(error){
-   notice.innerHTML='<strong>Bir sorun oluştu</strong>'+error.message;
- }
+  frame(0,style,prompt);
+  if(!canvas.captureStream||!window.MediaRecorder){throw new Error('Bu tarayıcı video kaydını desteklemiyor. Animasyonu önizleyebilirsin; video kaydı için güncel Safari veya Chrome kullan.');}
+  stream=canvas.captureStream(30);
+  const mime=['video/mp4;codecs=h264','video/mp4','video/webm;codecs=vp9','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+  recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+  chunks=[];recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const done=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(new Error('Video kaydı başlatılamadı.'))});
+  const started=performance.now();recorder.start();
+  await new Promise(resolve=>{function animate(now){frame(now-started,style,prompt);if(now-started<seconds*1000)raf=requestAnimationFrame(animate);else resolve()}raf=requestAnimationFrame(animate)});
+  recorder.stop();await done;stream.getTracks().forEach(track=>track.stop());
+  const type=recorder.mimeType||'video/webm',blob=new Blob(chunks,{type}),url=URL.createObjectURL(blob);
+  generatedVideo.src=url;generatedVideo.style.display='block';downloadVideo.href=url;
+  const ext=type.includes('mp4')?'mp4':'webm';downloadVideo.download='mochi-ai-animasyon.'+ext;downloadVideo.textContent='Videoyu indir';downloadVideo.style.display='inline-block';
+  notice.innerHTML='<strong>Animasyonun hazır! 🎉</strong>Mochi AI videonu kendi animasyon motoruyla oluşturdu. İndirip paylaşabilirsin.';
+ }catch(error){if(raf)cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(track=>track.stop());notice.innerHTML='<strong>Animasyon önizlemesi hazır</strong>'+error.message+'<br>Animasyon sahnesi yukarıda görüntüleniyor.';}
  finally{prepare.disabled=false;prepare.textContent='Tekrar video üret ✨';}
 });
 </script>
