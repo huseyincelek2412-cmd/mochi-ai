@@ -18,7 +18,7 @@ h1{text-align:center;font-size:clamp(34px,7vw,58px);letter-spacing:-2.8px;line-h
 .examples{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 22px}.chip{border:1px solid #34344f;background:#1a1a2b;color:#c9c5dc;border-radius:30px;padding:7px 11px;font-size:12px;cursor:pointer}.chip:hover{border-color:var(--purple);color:white}
 .options{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 7px}.field select{width:100%;background:#0d0d19;border:1px solid #34344f;border-radius:10px;padding:11px;color:#eee;outline:none}
 .actions{display:flex;gap:10px;flex-wrap:wrap}.btn{border:0;border-radius:12px;padding:13px 17px;font-weight:800;cursor:pointer}.primary{flex:1;min-width:190px;background:linear-gradient(100deg,#8b5cf6,#c084fc);color:#120b20}.secondary{background:#25243a;color:#e5ddff;border:1px solid #393653}.btn:active{transform:scale(.99)}
-.notice{margin-top:18px;padding:14px;border:1px solid #55427b;background:#8b5cf614;border-radius:12px;color:#d8c9ff;font-size:13px;display:none}.notice strong{display:block;color:white;margin-bottom:4px}
+.video-result{display:none;margin-top:18px}.video-result video{width:100%;border-radius:14px;background:#05050b}.video-result a{display:inline-block;margin-top:10px;color:#d8c9ff}.notice{margin-top:18px;padding:14px;border:1px solid #55427b;background:#8b5cf614;border-radius:12px;color:#d8c9ff;font-size:13px;display:none}.notice strong{display:block;color:white;margin-bottom:4px}
 .bottom{margin-top:30px;text-align:center;color:#777791;font-size:12px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}.step{border:1px solid #24243a;background:#10101c;border-radius:14px;padding:15px}.step b{display:block;font-size:13px;margin:5px 0}.step small{color:var(--muted);font-size:12px}.num{color:#c4b5fd;font-size:12px;font-weight:800}
 @media(max-width:600px){main{margin-top:40px}.options{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.actions{flex-direction:column}.btn{width:100%}}
 </style>
@@ -42,8 +42,8 @@ h1{text-align:center;font-size:clamp(34px,7vw,58px);letter-spacing:-2.8px;line-h
 <div class="field"><label for="duration">Süre</label><select id="duration"><option>5 saniye</option><option>10 saniye</option><option>15 saniye</option></select></div>
 <div class="field"><label for="style">Görsel stil</label><select id="style"><option>Sinematik</option><option>3D animasyon</option><option>Anime</option><option>Gerçekçi</option><option>Çizgi film</option></select></div>
 </div>
-<div class="actions"><button class="btn primary" id="prepare">Üretim istemini hazırla ✨</button><button class="btn secondary" id="clear">Temizle</button></div>
-<div class="notice" id="notice" role="status" aria-live="polite"></div>
+<div class="actions"><button class="btn primary" id="prepare">Video üret ✨</button><button class="btn secondary" id="clear">Temizle</button></div>
+<div class="notice" id="notice" role="status" aria-live="polite"></div><div class="video-result" id="videoResult"><video id="generatedVideo" controls playsinline></video><a id="downloadVideo" download="mochi-ai-video.mp4">Videoyu indir</a></div>
 </section>
 <div class="steps">
 <div class="step"><span class="num">01</span><b>Fikrini yaz</b><small>Sahneyi ve istediğin hareketi tarif et.</small></div>
@@ -54,15 +54,33 @@ h1{text-align:center;font-size:clamp(34px,7vw,58px);letter-spacing:-2.8px;line-h
 </main>
 <script>
 const idea=document.getElementById('idea'),notice=document.getElementById('notice');
+const prepare=document.getElementById('prepare'),videoResult=document.getElementById('videoResult');
+const generatedVideo=document.getElementById('generatedVideo'),downloadVideo=document.getElementById('downloadVideo');
+let currentVideoUrl=null;
 document.querySelectorAll('.chip').forEach(button=>button.addEventListener('click',()=>{idea.value=button.dataset.prompt;idea.focus()}));
-document.getElementById('clear').addEventListener('click',()=>{idea.value='';notice.style.display='none';idea.focus()});
-document.getElementById('prepare').addEventListener('click',()=>{
+document.getElementById('clear').addEventListener('click',()=>{idea.value='';notice.style.display='none';videoResult.style.display='none';idea.focus()});
+prepare.addEventListener('click',async()=>{
  const prompt=idea.value.trim();
  if(!prompt){notice.innerHTML='<strong>Önce fikrini yaz ✍️</strong>Video sahnesini tarif ederek başlayabilirsin.';notice.style.display='block';idea.focus();return;}
- const result=prompt+'\n\nGörsel stil: '+document.getElementById('style').value+'\nEn-boy oranı: '+document.getElementById('ratio').value+'\nSüre: '+document.getElementById('duration').value+'\nYüksek kalite, tutarlı karakterler, akıcı hareket, temiz kompozisyon.';
- notice.innerHTML='<strong>İstem hazır! ✨</strong>Bu sürüm henüz video render etmiyor; gerçek video üretimi için bir AI video API bağlantısı gerekiyor.<br><br><button class="btn secondary" id="copy" type="button">İstemi kopyala</button>';
- notice.style.display='block';
- document.getElementById('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(result);document.getElementById('copy').textContent='Kopyalandı ✓';}catch(e){notice.insertAdjacentText('beforeend',' Kopyalama desteklenmedi; metni seçip kopyalayabilirsin.');}});
+ const style=document.getElementById('style').value;
+ const ratio=document.getElementById('ratio').value;
+ const duration=document.getElementById('duration').value;
+ prepare.disabled=true;prepare.textContent='Video hazırlanıyor…';
+ notice.innerHTML='<strong>İsteğin video motoruna gönderiliyor…</strong>Üretim birkaç dakika sürebilir. Bu sırada sayfayı kapatma.';
+ notice.style.display='block';videoResult.style.display='none';
+ try{
+   const response=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,style,ratio,duration})});
+   if(!response.ok){let data={};try{data=await response.json()}catch{}throw new Error(data.error||'Video üretim isteği başarısız oldu.');}
+   const blob=await response.blob();
+   if(currentVideoUrl)URL.revokeObjectURL(currentVideoUrl);
+   currentVideoUrl=URL.createObjectURL(blob);
+   generatedVideo.src=currentVideoUrl;downloadVideo.href=currentVideoUrl;
+   videoResult.style.display='block';
+   notice.innerHTML='<strong>Video hazır! 🎉</strong>Aşağıdan izleyebilir veya cihazına indirebilirsin.';
+ }catch(error){
+   notice.innerHTML='<strong>Üretim başlatılamadı</strong>'+error.message;
+ }
+ finally{prepare.disabled=false;prepare.textContent='Tekrar video üret ✨';}
 });
 </script>
 </body>
