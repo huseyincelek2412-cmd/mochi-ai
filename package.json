@@ -2,12 +2,5 @@
   "name": "mochi-ai",
   "version": "1.0.0",
   "private": true,
-  "type": "module",
-  "scripts": {
-    "dev": "vercel dev",
-    "deploy": "vercel --prod"
-  },
-  "dependencies": {
-    "@huggingface/inference": "^4.7.1"
-  }
+  "type": "module"
 }
