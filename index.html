@@ -57,70 +57,37 @@ h1{text-align:center;font-size:clamp(34px,7vw,58px);letter-spacing:-2.8px;line-h
 </div>
 <p class="bottom">Mochi AI · Yerel animasyon motoru · Beta</p>
 </main>
+
 <script>
 const idea=document.getElementById('idea'),notice=document.getElementById('notice');
 const prepare=document.getElementById('prepare'),videoResult=document.getElementById('videoResult');
 const canvas=document.getElementById('sceneCanvas'),ctx=canvas.getContext('2d');
 const generatedVideo=document.getElementById('generatedVideo'),downloadVideo=document.getElementById('downloadVideo');
 document.querySelectorAll('.chip').forEach(button=>button.addEventListener('click',()=>{idea.value=button.dataset.prompt;idea.focus()}));
-document.getElementById('clear').addEventListener('click',()=>{idea.value='';notice.style.display='none';videoResult.style.display='none';generatedVideo.pause();generatedVideo.removeAttribute('src');idea.focus()});
-const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
-function drawCloud(x,y,s){ctx.fillStyle='rgba(255,255,255,.82)';ctx.beginPath();ctx.arc(x,y,25*s,0,Math.PI*2);ctx.arc(x+27*s,y-13*s,32*s,0,Math.PI*2);ctx.arc(x+58*s,y,24*s,0,Math.PI*2);ctx.fill()}
-function frame(t,style,prompt){
- const w=canvas.width,h=canvas.height,landscape=w>h;
- const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#453b91');sky.addColorStop(.55,'#f29bba');sky.addColorStop(1,'#ffd59b');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
- const sunX=w*.78,sunY=h*.25;ctx.fillStyle='#ffe9a5';ctx.shadowColor='#ffe9a5';ctx.shadowBlur=55;ctx.beginPath();ctx.arc(sunX,sunY,62,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
- for(let i=0;i<5;i++){const x=((i*190-t*(12+i*2))%(w+240)+w+240)%(w+240)-100;drawCloud(x,h*(.16+i*.105),.8+i*.12)}
- ctx.fillStyle='#7763a8';ctx.beginPath();ctx.moveTo(0,h*.67);for(let x=0;x<=w;x+=90)ctx.lineTo(x,h*.56+Math.sin(x*.009+t*.0003)*55);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
- ctx.fillStyle='#4f7c79';ctx.beginPath();ctx.moveTo(0,h*.77);for(let x=0;x<=w;x+=70)ctx.lineTo(x,h*.69+Math.sin(x*.012+t*.0004)*35);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
- ctx.fillStyle='#315c59';ctx.fillRect(0,h*.84,w,h*.16);
- // Friendly cartoon dragon
- const cx=w*(.5+Math.sin(t*.0007)*.12),cy=h*(.48+Math.sin(t*.002)*.025),s=Math.min(w,h)/720;
- ctx.save();ctx.translate(cx,cy);ctx.scale(s,s);
- // tail
- ctx.strokeStyle='#8e5be8';ctx.lineWidth=28;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-55,30);ctx.quadraticCurveTo(-130,55,-145,5+Math.sin(t*.004)*12);ctx.stroke();
- // wings flapping
- const flap=Math.sin(t*.012)*.45;
- ctx.save();ctx.rotate(-flap);ctx.fillStyle='#b17af2';ctx.beginPath();ctx.moveTo(-28,-12);ctx.quadraticCurveTo(-105,-125,-175,-100);ctx.quadraticCurveTo(-150,-15,-45,35);ctx.fill();ctx.restore();
- ctx.save();ctx.rotate(flap);ctx.fillStyle='#c18aff';ctx.beginPath();ctx.moveTo(25,-12);ctx.quadraticCurveTo(100,-125,170,-100);ctx.quadraticCurveTo(145,-15,45,35);ctx.fill();ctx.restore();
- ctx.fillStyle='#9660e6';ctx.beginPath();ctx.ellipse(0,25,90,70,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#bd8af5';ctx.beginPath();ctx.ellipse(8,48,54,39,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#9660e6';ctx.beginPath();ctx.arc(48,-40,65,0,Math.PI*2);ctx.fill();
- // horns
- ctx.fillStyle='#ffe5a1';ctx.beginPath();ctx.moveTo(8,-88);ctx.lineTo(-5,-142);ctx.lineTo(38,-94);ctx.fill();ctx.beginPath();ctx.moveTo(67,-91);ctx.lineTo(92,-137);ctx.lineTo(96,-78);ctx.fill();
- ctx.fillStyle='white';ctx.beginPath();ctx.arc(68,-48,13,0,Math.PI*2);ctx.arc(25,-48,13,0,Math.PI*2);ctx.fill();ctx.fillStyle='#27213d';ctx.beginPath();ctx.arc(72,-47,6,0,Math.PI*2);ctx.arc(29,-47,6,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#57356f';ctx.lineWidth=4;ctx.beginPath();ctx.arc(48,-15,18,.15,Math.PI-.15);ctx.stroke();
- ctx.restore();
- // sparkles
- for(let i=0;i<16;i++){const x=(i*137+Math.sin(t*.001+i)*35)%w,y=h*(.2+(i%5)*.12);ctx.fillStyle='rgba(255,245,190,.8)';ctx.font='24px sans-serif';ctx.fillText('✦',x,y+Math.sin(t*.003+i)*12)}
- ctx.fillStyle='rgba(20,15,45,.45)';ctx.fillRect(0,h*.91,w,h*.09);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 24px system-ui';ctx.fillText('MOCHI AI • HAYALİNİ CANLANDIR',w/2,h*.955);
-}
-prepare.addEventListener('click',async()=>{
- const prompt=idea.value.trim();if(!prompt){notice.innerHTML='<strong>Önce fikrini yaz ✍️</strong>Animasyon sahnesini tarif et.';notice.style.display='block';idea.focus();return;}
- const ratio=document.getElementById('ratio').value.split(' ')[0],seconds=parseInt(document.getElementById('duration').value,10),style=document.getElementById('style').value;
- canvas.width=ratio==='16:9'?1280:720;canvas.height=ratio==='16:9'?720:ratio==='1:1'?720:1280;
- prepare.disabled=true;prepare.textContent='Animasyon oluşturuluyor…';videoResult.style.display='block';generatedVideo.style.display='none';downloadVideo.style.display='none';
- notice.innerHTML='<strong>Mochi animasyonu hazırlanıyor…</strong>Bu sürüm cihazında çalışır; Pollo kredisi kullanmaz.';notice.style.display='block';
- let raf,stream,recorder,chunks=[];
- try{
-  frame(0,style,prompt);
-  if(!canvas.captureStream||!window.MediaRecorder){throw new Error('Bu tarayıcı video kaydını desteklemiyor. Animasyonu önizleyebilirsin; video kaydı için güncel Safari veya Chrome kullan.');}
-  stream=canvas.captureStream(30);
-  const mime=['video/mp4;codecs=h264','video/mp4','video/webm;codecs=vp9','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
-  recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
-  chunks=[];recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  const done=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(new Error('Video kaydı başlatılamadı.'))});
-  const started=performance.now();recorder.start();
-  await new Promise(resolve=>{function animate(now){frame(now-started,style,prompt);if(now-started<seconds*1000)raf=requestAnimationFrame(animate);else resolve()}raf=requestAnimationFrame(animate)});
-  recorder.stop();await done;stream.getTracks().forEach(track=>track.stop());
-  const type=recorder.mimeType||'video/webm',blob=new Blob(chunks,{type}),url=URL.createObjectURL(blob);
-  generatedVideo.src=url;generatedVideo.style.display='block';downloadVideo.href=url;
-  const ext=type.includes('mp4')?'mp4':'webm';downloadVideo.download='mochi-ai-animasyon.'+ext;downloadVideo.textContent='Videoyu indir';downloadVideo.style.display='inline-block';
-  notice.innerHTML='<strong>Animasyonun hazır! 🎉</strong>Mochi AI videonu kendi animasyon motoruyla oluşturdu. İndirip paylaşabilirsin.';
- }catch(error){if(raf)cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(track=>track.stop());notice.innerHTML='<strong>Animasyon önizlemesi hazır</strong>'+error.message+'<br>Animasyon sahnesi yukarıda görüntüleniyor.';}
- finally{prepare.disabled=false;prepare.textContent='Tekrar video üret ✨';}
-});
+document.getElementById('clear').addEventListener('click',()=>{idea.value='';notice.style.display='none';videoResult.style.display='none';generatedVideo.pause();generatedVideo.removeAttribute('src');downloadVideo.removeAttribute('href');idea.focus()});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function cloud(x,y,s){ctx.fillStyle='rgba(255,255,255,.82)';ctx.beginPath();ctx.arc(x,y,24*s,0,Math.PI*2);ctx.arc(x+25*s,y-12*s,31*s,0,Math.PI*2);ctx.arc(x+56*s,y,23*s,0,Math.PI*2);ctx.fill()}
+function sceneKind(p){const q=p.toLocaleLowerCase('tr');if(/balina|okyanus|deniz|su alt|yunus|köpek balığı/.test(q))return 'ocean';if(/şehir|tokyo|anime|sokak|bina|neon|araba|gece/.test(q))return 'city';return 'dragon'}
+function background(t,kind){const w=canvas.width,h=canvas.height,g=ctx.createLinearGradient(0,0,0,h);if(kind==='ocean'){g.addColorStop(0,'#102d62');g.addColorStop(.55,'#087f9b');g.addColorStop(1,'#071d42')}else if(kind==='city'){g.addColorStop(0,'#10102d');g.addColorStop(.6,'#32205d');g.addColorStop(1,'#f06b9b')}else{g.addColorStop(0,'#453b91');g.addColorStop(.56,'#e98eb8');g.addColorStop(1,'#ffd59b')}ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+if(kind==='dragon'){ctx.fillStyle='#ffe9a5';ctx.shadowColor='#ffe9a5';ctx.shadowBlur=45;ctx.beginPath();ctx.arc(w*.78,h*.22,Math.min(w,h)*.085,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;for(let i=0;i<6;i++){let x=((i*190-t*(.018+i*.002))%(w+220)+w+220)%(w+220)-100;cloud(x,h*(.13+i*.105),.8+i*.12)}}
+if(kind==='ocean'){for(let i=0;i<9;i++){ctx.fillStyle='rgba(120,235,255,.12)';ctx.beginPath();ctx.ellipse(w*(i%3/3+.15),h*(.16+Math.floor(i/3)*.2),w*.12,18+8*Math.sin(t*.002+i),0,0,Math.PI*2);ctx.fill()}for(let i=0;i<18;i++){let x=(i*83+t*.025)%w,y=(h-i*47-t*.04)%h;ctx.strokeStyle='rgba(210,250,255,.5)';ctx.beginPath();ctx.arc(x,y,3+(i%4),0,Math.PI*2);ctx.stroke()}}
+if(kind==='city'){ctx.fillStyle='#17162e';ctx.fillRect(0,h*.55,w,h*.45);for(let i=0;i<13;i++){let bw=w*(.045+(i%3)*.018),bh=h*(.17+(i*37%25)/100),x=i*w/12-bw/2;ctx.fillStyle=['#28234d','#30264e','#202746'][i%3];ctx.fillRect(x,h*.58-bh,bw,bh);for(let yy=h*.6-bh+12;yy<h*.57;yy+=24)for(let xx=x+8;xx<x+bw-5;xx+=17){ctx.fillStyle=(i+Math.floor(yy)+Math.floor(xx))%3?'#f8c96b':'#7de7ef';ctx.fillRect(xx,yy,5,8)}}}}
+function dragon(t,style){const w=canvas.width,h=canvas.height,s=Math.min(w,h)/720,x=w*(.5+Math.sin(t*.00055)*.11),y=h*(.48+Math.sin(t*.002)*.025),flap=Math.sin(t*.012)*.52;ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+ctx.strokeStyle='#8050d4';ctx.lineWidth=27;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-55,35);ctx.quadraticCurveTo(-135,65,-150,5+Math.sin(t*.004)*14);ctx.stroke();
+ctx.save();ctx.rotate(-flap);ctx.fillStyle='#a86de8';ctx.beginPath();ctx.moveTo(-30,-10);ctx.quadraticCurveTo(-115,-145,-178,-103);ctx.quadraticCurveTo(-145,-12,-40,40);ctx.fill();ctx.restore();
+ctx.save();ctx.rotate(flap);ctx.fillStyle='#bd82f5';ctx.beginPath();ctx.moveTo(25,-10);ctx.quadraticCurveTo(110,-145,174,-103);ctx.quadraticCurveTo(145,-12,42,40);ctx.fill();ctx.restore();
+ctx.fillStyle=style==='Anime'?'#8f64ef':'#9660e6';ctx.beginPath();ctx.ellipse(0,25,90,70,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#bd8af5';ctx.beginPath();ctx.ellipse(8,48,54,39,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#9660e6';ctx.beginPath();ctx.arc(48,-40,65,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#ffe5a1';ctx.beginPath();ctx.moveTo(8,-88);ctx.lineTo(-5,-142);ctx.lineTo(38,-94);ctx.fill();ctx.beginPath();ctx.moveTo(67,-91);ctx.lineTo(92,-137);ctx.lineTo(96,-78);ctx.fill();
+ctx.fillStyle='white';ctx.beginPath();ctx.arc(68,-48,13,0,Math.PI*2);ctx.arc(25,-48,13,0,Math.PI*2);ctx.fill();ctx.fillStyle='#27213d';ctx.beginPath();ctx.arc(72,-47,6,0,Math.PI*2);ctx.arc(29,-47,6,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#57356f';ctx.lineWidth=4;ctx.beginPath();ctx.arc(48,-15,18,.15,Math.PI-.15);ctx.stroke();ctx.restore()}
+function whale(t,style){const w=canvas.width,h=canvas.height,s=Math.min(w,h)/720,x=w*(.5+Math.sin(t*.00055)*.18),y=h*(.49+Math.sin(t*.0015)*.035);ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle=style==='Anime'?'#6dd9f2':'#438eb8';ctx.beginPath();ctx.ellipse(0,0,160,78,-.08,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(-135,-5);ctx.quadraticCurveTo(-210,-75,-225,-30);ctx.quadraticCurveTo(-200,10,-135,20);ctx.fill();ctx.fillStyle='#b5eced';ctx.beginPath();ctx.ellipse(25,42,90,28,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='white';ctx.beginPath();ctx.arc(95,-18,12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#10213e';ctx.beginPath();ctx.arc(98,-18,5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#b5eced';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-25,-65);ctx.quadraticCurveTo(-45,-115,-20,-140);ctx.stroke();ctx.restore()}
+function drawCityCharacter(t){const w=canvas.width,h=canvas.height,x=w*(.5+Math.sin(t*.0007)*.025),y=h*.66,s=Math.min(w,h)/720;ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle='#25213e';ctx.beginPath();ctx.ellipse(0,55,45,80,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f6bd9b';ctx.beginPath();ctx.arc(0,-45,43,0,Math.PI*2);ctx.fill();ctx.fillStyle='#17152c';ctx.beginPath();ctx.arc(0,-62,46,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle='#f7e8ff';ctx.beginPath();ctx.arc(-15,-43,5,0,Math.PI*2);ctx.arc(15,-43,5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e879f9';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(-25,95);ctx.lineTo(-35,150+Math.sin(t*.004)*8);ctx.moveTo(25,95);ctx.lineTo(35,150-Math.sin(t*.004)*8);ctx.stroke();ctx.restore()}
+function draw(t,kind,style,prompt){const w=canvas.width,h=canvas.height;background(t,kind);if(kind==='dragon'){ctx.fillStyle='#7763a8';ctx.beginPath();ctx.moveTo(0,h*.68);for(let x=0;x<=w;x+=80)ctx.lineTo(x,h*.57+Math.sin(x*.009+t*.0003)*45);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();ctx.fillStyle='#477b78';ctx.fillRect(0,h*.82,w,h*.18);dragon(t,style)}else if(kind==='ocean'){ctx.fillStyle='rgba(3,22,57,.35)';ctx.fillRect(0,h*.76,w,h*.24);whale(t,style);for(let i=0;i<5;i++){ctx.strokeStyle='rgba(180,240,255,.5)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(w*(.2+i*.15),h*.8,28+Math.sin(t*.003+i)*8,Math.PI,Math.PI*2);ctx.stroke()}}else{drawCityCharacter(t);ctx.fillStyle='rgba(255,255,255,.2)';ctx.fillRect(0,h*.86,w,3)}
+ctx.fillStyle='rgba(15,12,35,.42)';ctx.fillRect(0,h*.92,w,h*.08);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold '+Math.max(15,w*.027)+'px system-ui';const title=kind==='ocean'?'MOCHI AI • OKYANUS DÜNYASI':kind==='city'?'MOCHI AI • ANİME ŞEHİR':'MOCHI AI • MASAL DÜNYASI';ctx.fillText(title,w/2,h*.965)}
+document.getElementById('prepare').addEventListener('click',async()=>{const prompt=idea.value.trim();if(!prompt){notice.innerHTML='<strong>Önce fikrini yaz ✍️</strong>Animasyon sahnesini tarif et.';notice.style.display='block';idea.focus();return}
+const ratio=document.getElementById('ratio').value.split(' ')[0],seconds=parseInt(document.getElementById('duration').value,10),style=document.getElementById('style').value,kind=sceneKind(prompt);
+canvas.width=ratio==='16:9'?1280:720;canvas.height=ratio==='16:9'?720:ratio==='1:1'?720:1280;
+prepare.disabled=true;prepare.textContent='Animasyon oluşturuluyor…';videoResult.style.display='block';generatedVideo.style.display='none';downloadVideo.style.display='none';notice.innerHTML='<strong>Sahnen oluşturuluyor…</strong>Fikrinden '+(kind==='ocean'?'okyanus':kind==='city'?'anime şehir':'ejderha ve masal')+' sahnesi seçildi.';notice.style.display='block';
+let raf,stream,recorder,chunks=[];try{draw(0,kind,style,prompt);if(!canvas.captureStream||!window.MediaRecorder)throw new Error('Bu tarayıcı video kaydını desteklemiyor.');stream=canvas.captureStream(30);const mime=['video/mp4;codecs=h264','video/mp4','video/webm;codecs=vp9','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};const done=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(new Error('Video kaydı başarısız oldu.'))});const started=performance.now();recorder.start();await new Promise(resolve=>{function animate(now){draw(now-started,kind,style,prompt);if(now-started<seconds*1000)raf=requestAnimationFrame(animate);else resolve()}raf=requestAnimationFrame(animate)});recorder.stop();await done;stream.getTracks().forEach(track=>track.stop());const type=recorder.mimeType||'video/webm',blob=new Blob(chunks,{type}),url=URL.createObjectURL(blob);generatedVideo.src=url;generatedVideo.style.display='block';downloadVideo.href=url;const ext=type.includes('mp4')?'mp4':'webm';downloadVideo.download='mochi-ai-animasyon.'+ext;downloadVideo.textContent='⬇ Videoyu indir';downloadVideo.style.display='inline-block';notice.innerHTML='<strong>Animasyonun hazır! 🎉</strong>Seçtiğin sahne ve stil ile video oluşturuldu. İndirip paylaşabilirsin.'}catch(error){if(raf)cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(track=>track.stop());notice.innerHTML='<strong>Video oluşturulamadı</strong>'+error.message}finally{prepare.disabled=false;prepare.textContent='Tekrar video üret ✨'}});
 </script>
 </body>
 </html>
