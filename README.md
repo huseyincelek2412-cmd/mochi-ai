@@ -1,35 +1,30 @@
 # Mochi AI
 
-Mochi AI is an early-stage text-to-video studio. The web UI sends prompts to a server-side API route; provider credentials are never exposed in browser code.
+Mochi AI is a Turkish text-to-video studio prototype powered by the Pollo API.
 
-## Stack
+## Architecture
 
-- Responsive Turkish video studio in `index.html`
-- Vercel Node.js function at `/api/generate`
-- Hugging Face Inference Providers SDK
-- Default model: `Wan-AI/Wan2.2-TI2V-5B`
+- `index.html`: responsive video studio interface
+- `api/generate.js`: securely submits a text-to-video task to Pollo
+- `api/status.js`: checks task progress and returns the finished video URL
+- `POLLO_API_KEY`: server-side environment variable; never expose it in browser code
 
-## Run locally
+## Deploy on Vercel
 
-1. Install Node.js and the Vercel CLI.
-2. Run `npm install`.
-3. Create a local `.env` file containing `HF_TOKEN=your_fine_grained_token`.
-4. Run `npx vercel dev`.
+1. Import this GitHub repository into the existing Vercel project.
+2. In Vercel → Project Settings → Environment Variables, ensure `POLLO_API_KEY` is present for Production (and Preview if needed).
+3. Redeploy the latest commit so the new API routes are included.
+4. Open the deployed site and test with a short prompt.
 
-Never commit `.env` or paste an API token into `index.html`.
+The API currently requests Pollo's `pollo-ai/pollo-v2` text-to-video model at 480p, with 5 or 10 second output and the selected aspect ratio. Generation consumes Pollo credits according to its current pricing. Check the balance and model pricing before testing.
 
-## Deploy
+## API references
 
-1. Import this GitHub repository into Vercel.
-2. In Vercel project settings, add the environment variable `HF_TOKEN` with a fine-grained Hugging Face token that has **Make calls to Inference Providers** permission.
-3. Optionally set `HF_VIDEO_MODEL` to another text-to-video model supported by the selected provider.
-4. Deploy/redeploy the project.
+- Create task: `POST https://pollo.ai/api/platform/v1/generation/pollo-ai/pollo-v2/video`
+- Check task: `GET https://pollo.ai/api/platform/v1/generation/{taskId}/status`
+- Authentication: `x-api-key: POLLO_API_KEY`
 
-Hugging Face currently documents Inference Providers credits as included monthly with PRO, Team and Enterprise, or available for purchase. A free Hugging Face account alone does not guarantee free video generations. Check the provider's current billing and model availability before generating.
+## Notes
 
-## Current limitations
-
-- This is a prototype integration, not a production service.
-- Video generation can take 30 seconds to several minutes.
-- Model-specific duration, aspect ratio, resolution, queue and usage rights vary. The UI selections are included in the prompt but are not guaranteed output controls.
-- Add authentication, request limits, job persistence, storage and abuse protection before public launch.
+- Do not commit API keys or `.env` files.
+- This is an early prototype. Add user authentication, usage limits, durable task tracking, storage and production error monitoring before public launch.
