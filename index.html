@@ -3,27 +3,67 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mochi AI</title>
+<meta name="theme-color" content="#090914">
+<title>Mochi AI — Video Studio</title>
 <style>
-body{background:#10101a;color:white;font-family:Arial;text-align:center;padding:30px}
-h1{font-size:48px}h1 span{color:#ad8aff}
-textarea{width:90%;height:140px;background:#20202e;color:white;padding:15px;border-radius:12px;font-size:16px}
-button{background:#ad8aff;border:0;padding:15px 25px;border-radius:10px;font-weight:bold;margin-top:15px}
+:root{color-scheme:dark;--bg:#090914;--panel:#141424;--line:#292943;--muted:#9999b5;--purple:#a78bfa;--pink:#e879f9}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#302052 0,transparent 55%),var(--bg);color:#f7f5ff;font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;min-height:100vh}
+header{height:72px;border-bottom:1px solid #ffffff12;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,5vw,72px);backdrop-filter:blur(14px)}
+.logo{font-size:23px;font-weight:850;letter-spacing:-1px}.logo span{color:var(--purple)}.tag{font-size:12px;color:#c4b5fd;border:1px solid #8b5cf655;background:#8b5cf618;border-radius:30px;padding:6px 11px}
+main{width:min(920px,calc(100% - 32px));margin:58px auto 80px}.eyebrow{text-align:center;color:#c4b5fd;text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:800}
+h1{text-align:center;font-size:clamp(34px,7vw,58px);letter-spacing:-2.8px;line-height:1.08;margin:13px 0}h1 em{font-style:normal;background:linear-gradient(90deg,#c4b5fd,#f0abfc);background-clip:text;color:transparent}
+.sub{text-align:center;color:var(--muted);margin:0 auto 34px;max-width:540px}
+.studio{background:linear-gradient(145deg,#19192c,#11111e);border:1px solid var(--line);border-radius:22px;padding:clamp(17px,3vw,28px);box-shadow:0 24px 80px #0005}
+.label{display:block;font-size:13px;font-weight:750;margin-bottom:11px}.prompt{width:100%;min-height:155px;resize:vertical;border:1px solid #34344f;background:#0d0d19;border-radius:14px;padding:16px;color:white;font:15px/1.6 inherit;outline:none}.prompt:focus{border-color:#a78bfa;box-shadow:0 0 0 3px #a78bfa20}.prompt::placeholder{color:#74748f}
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 22px}.chip{border:1px solid #34344f;background:#1a1a2b;color:#c9c5dc;border-radius:30px;padding:7px 11px;font-size:12px;cursor:pointer}.chip:hover{border-color:var(--purple);color:white}
+.options{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 7px}.field select{width:100%;background:#0d0d19;border:1px solid #34344f;border-radius:10px;padding:11px;color:#eee;outline:none}
+.actions{display:flex;gap:10px;flex-wrap:wrap}.btn{border:0;border-radius:12px;padding:13px 17px;font-weight:800;cursor:pointer}.primary{flex:1;min-width:190px;background:linear-gradient(100deg,#8b5cf6,#c084fc);color:#120b20}.secondary{background:#25243a;color:#e5ddff;border:1px solid #393653}.btn:active{transform:scale(.99)}
+.notice{margin-top:18px;padding:14px;border:1px solid #55427b;background:#8b5cf614;border-radius:12px;color:#d8c9ff;font-size:13px;display:none}.notice strong{display:block;color:white;margin-bottom:4px}
+.bottom{margin-top:30px;text-align:center;color:#777791;font-size:12px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}.step{border:1px solid #24243a;background:#10101c;border-radius:14px;padding:15px}.step b{display:block;font-size:13px;margin:5px 0}.step small{color:var(--muted);font-size:12px}.num{color:#c4b5fd;font-size:12px;font-weight:800}
+@media(max-width:600px){main{margin-top:40px}.options{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.actions{flex-direction:column}.btn{width:100%}}
 </style>
 </head>
 <body>
-<h1>mochi<span>AI</span></h1>
-<h2>Hayal et. Yaz. Üret.</h2>
-<p>Hayalindeki videoyu tarif et.</p>
-<textarea id="idea" placeholder="Video fikrini buraya yaz..."></textarea>
-<br>
-<button onclick="makeVideo()">Fikrimi hazırla ✨</button>
-<p id="result"></p>
+<header><div class="logo">mochi<span>AI</span></div><div class="tag">VIDEO STUDIO · BETA</div></header>
+<main>
+<div class="eyebrow">Yaratıcılığın yeni alanı</div>
+<h1>Hayal et. Yaz. <em>Üret.</em></h1>
+<p class="sub">Bir fikri sahneye dönüştür. Video fikrini yaz, ayarlarını seç ve üretim için hazır bir istem oluştur.</p>
+<section class="studio">
+<label class="label" for="idea">Video fikrin</label>
+<textarea class="prompt" id="idea" maxlength="1200" placeholder="Örn: Gün batımında bulutların üzerinde uçan küçük sevimli bir ejderha, sinematik kamera hareketi..."></textarea>
+<div class="examples">
+<button class="chip" data-prompt="Sevimli küçük bir ejderha, bulutların üzerinde gün batımına doğru uçuyor. Sinematik kamera takibi, sıcak ışık, masalsı atmosfer.">🐉 Masalsı animasyon</button>
+<button class="chip" data-prompt="Yağmurlu neon ışıklı Tokyo sokağında yürüyen bir karakter. Sinematik, yansımalar, yumuşak kamera hareketi.">🌃 Anime şehir</button>
+<button class="chip" data-prompt="Okyanusun üzerinde süzülen dev bir balina, güneş ışınları suyun içinden geçiyor. Gerçekçi ve büyüleyici.">🐋 Okyanus sahnesi</button>
+</div>
+<div class="options">
+<div class="field"><label for="ratio">En-boy oranı</label><select id="ratio"><option>9:16 · Dikey</option><option>16:9 · Yatay</option><option>1:1 · Kare</option></select></div>
+<div class="field"><label for="duration">Süre</label><select id="duration"><option>5 saniye</option><option>10 saniye</option><option>15 saniye</option></select></div>
+<div class="field"><label for="style">Görsel stil</label><select id="style"><option>Sinematik</option><option>3D animasyon</option><option>Anime</option><option>Gerçekçi</option><option>Çizgi film</option></select></div>
+</div>
+<div class="actions"><button class="btn primary" id="prepare">Üretim istemini hazırla ✨</button><button class="btn secondary" id="clear">Temizle</button></div>
+<div class="notice" id="notice" role="status" aria-live="polite"></div>
+</section>
+<div class="steps">
+<div class="step"><span class="num">01</span><b>Fikrini yaz</b><small>Sahneyi ve istediğin hareketi tarif et.</small></div>
+<div class="step"><span class="num">02</span><b>Tarzını belirle</b><small>Oran, süre ve görsel stili seç.</small></div>
+<div class="step"><span class="num">03</span><b>İstemini hazırla</b><small>Video motoruna aktarılabilecek açıklamayı oluştur.</small></div>
+</div>
+<p class="bottom">Mochi AI · Erken geliştirme sürümü</p>
+</main>
 <script>
-function makeVideo(){
-let idea=document.getElementById('idea').value;
-document.getElementById('result').innerText=idea ? "Mochi AI fikrini aldı: "+idea : "Önce bir fikir yaz!";
-}
+const idea=document.getElementById('idea'),notice=document.getElementById('notice');
+document.querySelectorAll('.chip').forEach(button=>button.addEventListener('click',()=>{idea.value=button.dataset.prompt;idea.focus()}));
+document.getElementById('clear').addEventListener('click',()=>{idea.value='';notice.style.display='none';idea.focus()});
+document.getElementById('prepare').addEventListener('click',()=>{
+ const prompt=idea.value.trim();
+ if(!prompt){notice.innerHTML='<strong>Önce fikrini yaz ✍️</strong>Video sahnesini tarif ederek başlayabilirsin.';notice.style.display='block';idea.focus();return;}
+ const result=prompt+'\n\nGörsel stil: '+document.getElementById('style').value+'\nEn-boy oranı: '+document.getElementById('ratio').value+'\nSüre: '+document.getElementById('duration').value+'\nYüksek kalite, tutarlı karakterler, akıcı hareket, temiz kompozisyon.';
+ notice.innerHTML='<strong>İstem hazır! ✨</strong>Bu sürüm henüz video render etmiyor; gerçek video üretimi için bir AI video API bağlantısı gerekiyor.<br><br><button class="btn secondary" id="copy" type="button">İstemi kopyala</button>';
+ notice.style.display='block';
+ document.getElementById('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(result);document.getElementById('copy').textContent='Kopyalandı ✓';}catch(e){notice.insertAdjacentText('beforeend',' Kopyalama desteklenmedi; metni seçip kopyalayabilirsin.');}});
+});
 </script>
 </body>
 </html>
