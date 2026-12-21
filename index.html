@@ -62,7 +62,25 @@ h1{text-align:center;font-size:clamp(34px,7vw,58px);letter-spacing:-2.8px;line-h
 const idea=document.getElementById('idea'),notice=document.getElementById('notice');
 const prepare=document.getElementById('prepare'),videoResult=document.getElementById('videoResult');
 const canvas=document.getElementById('sceneCanvas'),ctx=canvas.getContext('2d');
-const generatedVideo=document.getElementById('generatedVideo'),downloadVideo=document.getElementById('downloadVideo');\nconst planStory=document.getElementById('planStory'),storyPlan=document.getElementById('storyPlan');\nplanStory.addEventListener('click',async()=>{const prompt=idea.value.trim();if(prompt.length<8){storyPlan.textContent='Önce en az 8 karakterlik bir hikâye yaz.';storyPlan.style.display='block';return}planStory.disabled=true;planStory.textContent='AI hikâyeni sahnelere ayırıyor…';storyPlan.style.display='block';try{const response=await fetch('/api/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,style:document.getElementById('style').value,duration:parseInt(document.getElementById('duration').value,10)})});const data=await response.json();if(!response.ok)throw new Error(data.error||'AI planı oluşturulamadı.');const p=data.plan;storyPlan.innerHTML='<strong>'+escapeHtml(p.title||'Hikâye planın')+'</strong><p>'+escapeHtml(p.summary||'')+'</p>'+(p.characters||[]).map(c=>'<p><b>'+escapeHtml(c.name)+'</b>: '+escapeHtml(c.description)+'</p>').join('')+(p.scenes||[]).map(s=>'<p><b>Sahne '+s.number+' · '+s.duration_seconds+' sn</b><br>'+escapeHtml(s.visual)+'<br><small>Kamera: '+escapeHtml(s.camera)+' · Aksiyon: '+escapeHtml(s.action)+' · Atmosfer: '+escapeHtml(s.mood)+'</small></p>').join('')+'<small>'+escapeHtml(p.style_notes||'')+'</small>'}catch(error){storyPlan.innerHTML='<strong>AI bağlantısı kurulamadı</strong>'+escapeHtml(error.message)}finally{planStory.disabled=false;planStory.textContent='AI ile sahneleri planla 🧠'}});\nfunction escapeHtml(value){return String(value??'').replace(/[&<>\"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[char]))}
+const generatedVideo=document.getElementById('generatedVideo'),downloadVideo=document.getElementById('downloadVideo');\nconst planStory=document.getElementById('planStory'),storyPlan=document.getElementById('storyPlan');
+planStory.addEventListener('click',async()=>{
+  const prompt=idea.value.trim();
+  if(prompt.length<8){storyPlan.textContent='Önce en az 8 karakterlik bir hikâye yaz.';storyPlan.style.display='block';return}
+  planStory.disabled=true;planStory.textContent='AI hikâyeni sahnelere ayırıyor…';storyPlan.style.display='block';
+  try{
+    const response=await fetch('/api/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,style:document.getElementById('style').value,duration:parseInt(document.getElementById('duration').value,10)})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||'AI planı oluşturulamadı.');
+    const p=data.plan;
+    storyPlan.innerHTML='<strong>'+escapeHtml(p.title||'Hikâye planın')+'</strong><p>'+escapeHtml(p.summary||'')+'</p>'+
+      (p.characters||[]).map(c=>'<p><b>'+escapeHtml(c.name)+'</b>: '+escapeHtml(c.description)+'</p>').join('')+
+      (p.scenes||[]).map(s=>'<p><b>Sahne '+s.number+' · '+s.duration_seconds+' sn</b><br>'+escapeHtml(s.visual)+'<br><small>Kamera: '+escapeHtml(s.camera)+' · Aksiyon: '+escapeHtml(s.action)+' · Atmosfer: '+escapeHtml(s.mood)+'</small></p>').join('')+
+      '<small>'+escapeHtml(p.style_notes||'')+'</small>';
+  }catch(error){storyPlan.innerHTML='<strong>AI bağlantısı kurulamadı</strong>'+escapeHtml(error.message)}
+  finally{planStory.disabled=false;planStory.textContent='AI ile sahneleri planla 🧠'}
+});
+function escapeHtml(value){
+  return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
 document.querySelectorAll('.chip').forEach(button=>button.addEventListener('click',()=>{idea.value=button.dataset.prompt;idea.focus()}));
 document.getElementById('clear').addEventListener('click',()=>{idea.value='';notice.style.display='none';videoResult.style.display='none';generatedVideo.pause();generatedVideo.removeAttribute('src');downloadVideo.removeAttribute('href');idea.focus()});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
