@@ -56,6 +56,23 @@ h1{text-align:center;font-size:clamp(34px,7vw,58px);letter-spacing:-2.8px;line-h
 <div class="step"><span class="num">03</span><b>Animasyonunu oluştur</b><small>Sahneni cihazında canlandır ve videonu kaydet.</small></div>
 </div>
 <p class="bottom">Mochi AI · Yerel animasyon motoru · Beta</p>
+
+<section class="studio" id="mochiChat" style="margin-top:28px">
+  <div class="eyebrow" style="text-align:left">MOCHI AI ASİSTAN</div>
+  <h2 style="font-size:clamp(25px,5vw,34px);letter-spacing:-1px;margin:8px 0">Sohbet et, fikrini geliştir. 💬</h2>
+  <p class="sub" style="text-align:left;margin:0 0 16px">Video fikirleri, senaryo ve prompt hazırlığı için Mochi ile konuş.</p>
+  <div id="mochiChatMessages" aria-live="polite" style="height:300px;overflow-y:auto;background:#0d0d19;border:1px solid #34344f;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
+    <div style="align-self:flex-start;max-width:88%;background:#24213a;border:1px solid #393653;border-radius:14px 14px 14px 4px;padding:11px 13px">Merhaba! Ben Mochi AI demo asistanıyım. Video fikrini veya sorunu yaz, birlikte geliştirelim. 💜</div>
+  </div>
+  <form id="mochiChatForm" style="display:flex;gap:9px;margin-top:12px">
+    <input id="mochiChatInput" maxlength="2000" autocomplete="off" placeholder="Mochi'ye mesaj yaz..." aria-label="Mochi'ye mesaj yaz" style="flex:1;min-width:0;background:#0d0d19;border:1px solid #34344f;border-radius:12px;padding:13px;color:white;font:inherit">
+    <button class="btn primary" id="mochiChatSend" type="submit" style="min-width:86px">Gönder</button>
+  </form>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:9px">
+    <small style="color:#9999b5">Demo modu · Gerçek AI bağlantısı henüz yok</small>
+    <button class="chip" id="mochiChatClear" type="button">Sohbeti temizle</button>
+  </div>
+</section>
 </main>
 
 <script>
