@@ -123,5 +123,65 @@ canvas.width=ratio==='16:9'?1280:720;canvas.height=ratio==='16:9'?720:ratio==='1
 prepare.disabled=true;prepare.textContent='Animasyon oluşturuluyor…';videoResult.style.display='block';generatedVideo.style.display='none';downloadVideo.style.display='none';notice.innerHTML='<strong>Sahnen oluşturuluyor…</strong>Fikrinden '+(kind==='ocean'?'okyanus':kind==='city'?'anime şehir':'ejderha ve masal')+' sahnesi seçildi.';notice.style.display='block';
 let raf,stream,recorder,chunks=[];try{draw(0,kind,style,prompt,seconds);if(!canvas.captureStream||!window.MediaRecorder)throw new Error('Bu tarayıcı video kaydını desteklemiyor.');stream=canvas.captureStream(30);const mime=['video/mp4;codecs=h264','video/mp4','video/webm;codecs=vp9','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};const done=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(new Error('Video kaydı başarısız oldu.'))});const started=performance.now();recorder.start();await new Promise(resolve=>{function animate(now){draw(now-started,kind,style,prompt,seconds);if(now-started<seconds*1000)raf=requestAnimationFrame(animate);else resolve()}raf=requestAnimationFrame(animate)});recorder.stop();await done;stream.getTracks().forEach(track=>track.stop());const type=recorder.mimeType||'video/webm',blob=new Blob(chunks,{type}),url=URL.createObjectURL(blob);generatedVideo.src=url;generatedVideo.style.display='block';downloadVideo.href=url;const ext=type.includes('mp4')?'mp4':'webm';downloadVideo.download='mochi-ai-animasyon.'+ext;downloadVideo.textContent='⬇ Videoyu indir';downloadVideo.style.display='inline-block';notice.innerHTML='<strong>Animasyonun hazır! 🎉</strong>Seçtiğin sahne ve stil ile video oluşturuldu. İndirip paylaşabilirsin.'}catch(error){if(raf)cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(track=>track.stop());notice.innerHTML='<strong>Video oluşturulamadı</strong>'+error.message}finally{prepare.disabled=false;prepare.textContent='Tekrar video üret ✨'}});
 </script>
+
+<script>
+(() => {
+  const form = document.getElementById('mochiChatForm');
+  if (!form) return;
+  const messages = document.getElementById('mochiChatMessages');
+  const input = document.getElementById('mochiChatInput');
+  const send = document.getElementById('mochiChatSend');
+  const clear = document.getElementById('mochiChatClear');
+  const storageKey = 'mochi-ai-demo-chat-v1';
+  let history = [];
+  try { history = JSON.parse(localStorage.getItem(storageKey) || '[]'); } catch { history = []; }
+
+  function addBubble(text, role) {
+    const bubble = document.createElement('div');
+    bubble.style.cssText = 'align-self:' + (role === 'user' ? 'flex-end' : 'flex-start') + ';max-width:88%;white-space:pre-wrap;background:' + (role === 'user' ? 'linear-gradient(110deg,#6545bd,#8b5cf6)' : '#24213a') + ';border:1px solid #393653;border-radius:14px;padding:11px 13px;color:#fff;overflow-wrap:anywhere';
+    bubble.textContent = text;
+    messages.appendChild(bubble);
+    messages.scrollTop = messages.scrollHeight;
+  }
+  history.forEach(item => addBubble(item.content, item.role));
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const message = input.value.trim();
+    if (!message || send.disabled) return;
+    history.push({ role: 'user', content: message });
+    addBubble(message, 'user');
+    input.value = '';
+    send.disabled = true;
+    send.textContent = '...';
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Yanıt alınamadı.');
+      const reply = String(data.reply || 'Yanıt alınamadı.');
+      history.push({ role: 'assistant', content: reply });
+      addBubble(reply, 'assistant');
+      localStorage.setItem(storageKey, JSON.stringify(history.slice(-40)));
+    } catch (error) {
+      addBubble('Bir hata oluştu: ' + error.message, 'assistant');
+    } finally {
+      send.disabled = false;
+      send.textContent = 'Gönder';
+      input.focus();
+    }
+  });
+
+  clear.addEventListener('click', () => {
+    history = [];
+    localStorage.removeItem(storageKey);
+    messages.innerHTML = '';
+    addBubble('Sohbet temizlendi. Yeni bir fikirle başlayabiliriz! 💜', 'assistant');
+  });
+})();
+</script>
 </body>
 </html>
